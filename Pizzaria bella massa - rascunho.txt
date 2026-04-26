@@ -1,0 +1,495 @@
+-- ============================================================
+--   BANCO DE DADOS – PIZZARIA BELLA MASSA
+--   Estudo de Caso – Normalização até 3FN
+--   Script completo: DDL + DML + SELECT + ALTER + DROP
+-- ============================================================
+
+
+-- ============================================================
+-- 1. CRIAÇÃO DO BANCO DE DADOS
+-- ============================================================
+
+CREATE DATABASE PizzariaBellaMassa;
+GO
+
+USE PizzariaBellaMassa;
+GO
+
+
+-- ============================================================
+-- 2. DDL – CRIAÇÃO DAS TABELAS (3FN)
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- 2.1 Tamanhos de pizza (ex.: Pequena, Média, Grande)
+-- ------------------------------------------------------------
+CREATE TABLE Tamanhos (
+    id_tamanho   INT           NOT NULL IDENTITY(1,1),
+    nome_tamanho VARCHAR(20)   NOT NULL,
+    CONSTRAINT PK_Tamanhos PRIMARY KEY (id_tamanho),
+    CONSTRAINT UQ_Tamanhos_nome UNIQUE (nome_tamanho)
+);
+GO
+
+-- ------------------------------------------------------------
+-- 2.2 Clientes
+-- ------------------------------------------------------------
+CREATE TABLE Clientes (
+    id_cliente  INT           NOT NULL IDENTITY(1,1),
+    nome        VARCHAR(100)  NOT NULL,
+    email       VARCHAR(150)  NULL,           -- NULL = não informado
+    telefone    VARCHAR(20)   NULL,
+    rua         VARCHAR(150)  NULL,
+    numero      INT           NULL,
+    CONSTRAINT PK_Clientes PRIMARY KEY (id_cliente)
+);
+GO
+
+-- ------------------------------------------------------------
+-- 2.3 Atendentes
+-- ------------------------------------------------------------
+CREATE TABLE Atendentes (
+    id_atendente  INT          NOT NULL IDENTITY(1,1),
+    nome          VARCHAR(100) NOT NULL,
+    CONSTRAINT PK_Atendentes PRIMARY KEY (id_atendente)
+);
+GO
+
+-- ------------------------------------------------------------
+-- 2.4 Formas de Pagamento
+-- ------------------------------------------------------------
+CREATE TABLE FormasPagamento (
+    id_forma_pagamento INT         NOT NULL IDENTITY(1,1),
+    nome_pagamento     VARCHAR(50) NOT NULL,
+    CONSTRAINT PK_FormasPagamento PRIMARY KEY (id_forma_pagamento),
+    CONSTRAINT UQ_FormasPagamento_nome UNIQUE (nome_pagamento)
+);
+GO
+
+-- ------------------------------------------------------------
+-- 2.5 Pizzas
+-- ------------------------------------------------------------
+CREATE TABLE Pizzas (
+    id_pizza    INT           NOT NULL IDENTITY(1,1),
+    nome_pizza  VARCHAR(100)  NOT NULL,
+    preco       DECIMAL(8,2)  NOT NULL,
+    CONSTRAINT PK_Pizzas PRIMARY KEY (id_pizza),
+    CONSTRAINT CK_Pizzas_preco CHECK (preco > 0)
+);
+GO
+
+-- ------------------------------------------------------------
+-- 2.6 Ingredientes
+-- ------------------------------------------------------------
+CREATE TABLE Ingredientes (
+    id_ingrediente  INT           NOT NULL IDENTITY(1,1),
+    nome_ingrediente VARCHAR(100) NOT NULL,
+    CONSTRAINT PK_Ingredientes PRIMARY KEY (id_ingrediente),
+    CONSTRAINT UQ_Ingredientes_nome UNIQUE (nome_ingrediente)
+);
+GO
+
+-- ------------------------------------------------------------
+-- 2.7 Composição Pizza-Ingrediente (N:N)
+-- ------------------------------------------------------------
+CREATE TABLE PizzaIngredientes (
+    id_pizza       INT          NOT NULL,
+    id_ingrediente INT          NOT NULL,
+    quantidade     VARCHAR(30)  NOT NULL,   -- ex.: '100g', '1 unidade'
+    CONSTRAINT PK_PizzaIngredientes PRIMARY KEY (id_pizza, id_ingrediente),
+    CONSTRAINT FK_PizzaIng_Pizza       FOREIGN KEY (id_pizza)
+        REFERENCES Pizzas (id_pizza),
+    CONSTRAINT FK_PizzaIng_Ingrediente FOREIGN KEY (id_ingrediente)
+        REFERENCES Ingredientes (id_ingrediente)
+);
+GO
+
+-- ------------------------------------------------------------
+-- 2.8 Pedidos
+-- ------------------------------------------------------------
+CREATE TABLE Pedidos (
+    id_pedido          INT          NOT NULL IDENTITY(1,1),
+    data_pedido        DATE         NOT NULL DEFAULT GETDATE(),
+    id_cliente         INT          NOT NULL,
+    id_atendente       INT          NOT NULL,
+    id_forma_pagamento INT          NOT NULL,
+    CONSTRAINT PK_Pedidos PRIMARY KEY (id_pedido),
+    CONSTRAINT FK_Pedidos_Cliente    FOREIGN KEY (id_cliente)
+        REFERENCES Clientes (id_cliente),
+    CONSTRAINT FK_Pedidos_Atendente  FOREIGN KEY (id_atendente)
+        REFERENCES Atendentes (id_atendente),
+    CONSTRAINT FK_Pedidos_Pagamento  FOREIGN KEY (id_forma_pagamento)
+        REFERENCES FormasPagamento (id_forma_pagamento)
+);
+GO
+
+-- ------------------------------------------------------------
+-- 2.9 Itens do Pedido
+-- ------------------------------------------------------------
+CREATE TABLE ItensPedido (
+    id_item      INT           NOT NULL IDENTITY(1,1),
+    id_pedido    INT           NOT NULL,
+    id_pizza     INT           NOT NULL,
+    id_tamanho   INT           NOT NULL,
+    quantidade   INT           NOT NULL DEFAULT 1,
+    preco_unit   DECIMAL(8,2)  NOT NULL,
+    CONSTRAINT PK_ItensPedido PRIMARY KEY (id_item),
+    CONSTRAINT FK_Itens_Pedido   FOREIGN KEY (id_pedido)  REFERENCES Pedidos (id_pedido),
+    CONSTRAINT FK_Itens_Pizza    FOREIGN KEY (id_pizza)   REFERENCES Pizzas (id_pizza),
+    CONSTRAINT FK_Itens_Tamanho  FOREIGN KEY (id_tamanho) REFERENCES Tamanhos (id_tamanho),
+    CONSTRAINT CK_Itens_qtd     CHECK (quantidade > 0),
+    CONSTRAINT CK_Itens_preco   CHECK (preco_unit > 0)
+);
+GO
+
+
+-- ============================================================
+-- 3. DML – INSERT (população das tabelas)
+-- ============================================================
+
+-- Tamanhos
+INSERT INTO Tamanhos (nome_tamanho) VALUES
+    ('Pequena'),
+    ('Média'),
+    ('Grande');
+GO
+
+-- Clientes  (email NULL quando "Não informado")
+INSERT INTO Clientes (nome, email, telefone, rua, numero) VALUES
+    ('Ana Dantas',     NULL, '99999-1111', 'Rua das Flores',    10),
+    ('Carlos Lima',    NULL, '98888-2222', 'Av. Brasil',        50),
+    ('Mariana Torres', NULL, '97777-3333', 'Rua das Palmeiras', 55),
+    ('Roberto Dias',   NULL, '96666-4444', 'Av. das Nações',   200),
+    ('Luciana Prado',  NULL, '95555-2222', 'Rua Bela Vista',    75),
+    ('Tiago Alves',    NULL, '94444-9999', 'Av. Industrial',    15),
+    ('Fernanda Costa', NULL, '93333-8888', 'Rua Rio Branco',    90),
+    ('Paulo Martins',  NULL, '92222-7777', 'Av. Central',      120),
+    ('João Pereira',   NULL, '91111-2222', 'Av. das Américas', 500),
+    ('Camila Rocha',   NULL, '90000-3333', 'Rua Verde',         85),
+    -- cliente extra com e-mail cadastrado (para exemplificar IS NOT NULL)
+    ('Beatriz Souza',  'beatriz@email.com', '98765-0000', 'Rua Nova', 5);
+GO
+
+-- Atendentes
+INSERT INTO Atendentes (nome) VALUES
+    ('João'),
+    ('Maria');
+GO
+
+-- Formas de Pagamento
+INSERT INTO FormasPagamento (nome_pagamento) VALUES
+    ('Cartão'),
+    ('Dinheiro'),
+    ('Pix');
+GO
+
+-- Pizzas
+INSERT INTO Pizzas (nome_pizza, preco) VALUES
+    ('Calabresa',           45.00),   -- id 1
+    ('Portuguesa',          55.00),   -- id 2
+    ('Quatro Queijos',      47.00),   -- id 3
+    ('Frango com Catupiry', 60.00),   -- id 4
+    ('Marguerita',          42.00);   -- id 5
+GO
+
+-- Ingredientes
+INSERT INTO Ingredientes (nome_ingrediente) VALUES
+    ('Calabresa'),           -- 1
+    ('Cebola'),              -- 2
+    ('Azeitona'),            -- 3
+    ('Orégano'),             -- 4
+    ('Mussarela'),           -- 5
+    ('Molho de Tomate'),     -- 6
+    ('Presunto'),            -- 7
+    ('Ovo'),                 -- 8
+    ('Provolone'),           -- 9
+    ('Gorgonzola'),          -- 10
+    ('Parmesão'),            -- 11
+    ('Frango Desfiado'),     -- 12
+    ('Catupiry'),            -- 13
+    ('Manjericão Fresco'),   -- 14
+    ('Azeite de Oliva');     -- 15
+GO
+
+-- Composição Pizza-Ingrediente
+-- Calabresa (id=1)
+INSERT INTO PizzaIngredientes VALUES (1,1,'100g'),(1,2,'50g'),(1,3,'30g'),
+                                     (1,4,'5g'),(1,5,'120g'),(1,6,'80g');
+-- Portuguesa (id=2)
+INSERT INTO PizzaIngredientes VALUES (2,7,'80g'),(2,8,'1 unidade'),(2,2,'50g'),
+                                     (2,3,'30g'),(2,4,'5g'),(2,5,'120g'),(2,6,'80g');
+-- Quatro Queijos (id=3)
+INSERT INTO PizzaIngredientes VALUES (3,5,'80g'),(3,9,'60g'),
+                                     (3,10,'40g'),(3,11,'30g');
+-- Frango com Catupiry (id=4)
+INSERT INTO PizzaIngredientes VALUES (4,12,'100g'),(4,13,'80g'),
+                                     (4,5,'100g'),(4,6,'80g'),(4,4,'5g');
+-- Marguerita (id=5)
+INSERT INTO PizzaIngredientes VALUES (5,14,'10 folhas'),(5,5,'120g'),
+                                     (5,6,'80g'),(5,15,'10ml');
+GO
+
+-- Pedidos  (data_pedido | id_cliente | id_atendente | id_forma_pagamento)
+--   Atendentes: João=1, Maria=2
+--   Pagamentos: Cartão=1, Dinheiro=2, Pix=3
+INSERT INTO Pedidos (data_pedido, id_cliente, id_atendente, id_forma_pagamento) VALUES
+    ('2025-11-10', 1, 1, 1),   -- pedido 1: Ana / João / Cartão
+    ('2025-11-10', 2, 2, 2),   -- pedido 2: Carlos / Maria / Dinheiro
+    ('2025-11-11', 3, 1, 3),   -- pedido 3: Mariana / João / Pix
+    ('2025-11-11', 4, 2, 1),   -- pedido 4: Roberto / Maria / Cartão
+    ('2025-11-12', 5, 1, 2),   -- pedido 5: Luciana / João / Dinheiro
+    ('2025-11-12', 6, 2, 3),   -- pedido 6: Tiago / Maria / Pix
+    ('2025-11-13', 7, 1, 1),   -- pedido 7: Fernanda / João / Cartão
+    ('2025-11-13', 8, 2, 2),   -- pedido 8: Paulo / Maria / Dinheiro
+    ('2025-11-14', 3, 1, 3),   -- pedido 9: Mariana / João / Pix
+    ('2025-11-14', 9, 1, 1),   -- pedido 10: João P / João / Cartão
+    ('2025-11-15', 10,2, 3),   -- pedido 11: Camila / Maria / Pix
+    ('2025-11-15', 8, 2, 2),   -- pedido 12: Paulo / Maria / Dinheiro
+    ('2025-11-16', 7, 1, 1),   -- pedido 13: Fernanda / João / Cartão
+    ('2025-11-16', 6, 2, 3),   -- pedido 14: Tiago / Maria / Pix
+    ('2025-11-17', 4, 1, 1),   -- pedido 15: Roberto / João / Cartão
+    ('2025-11-17', 5, 2, 2),   -- pedido 16: Luciana / Maria / Dinheiro
+    ('2025-11-18', 3, 1, 3),   -- pedido 17: Mariana / João / Pix
+    ('2025-11-18', 1, 1, 1),   -- pedido 18: Ana / João / Cartão
+    ('2025-11-18', 2, 2, 2);   -- pedido 19: Carlos / Maria / Dinheiro
+GO
+
+-- Itens do Pedido  (id_pedido | id_pizza | id_tamanho | quantidade | preco_unit)
+--   Tamanhos: Pequena=1, Média=2, Grande=3
+INSERT INTO ItensPedido (id_pedido, id_pizza, id_tamanho, quantidade, preco_unit) VALUES
+    (1,  1, 3, 2, 45.00),   -- Pedido 1: 2x Calabresa Grande
+    (1,  3, 3, 2, 47.00),   -- Pedido 1: 2x Quatro Queijos Grande
+    (2,  1, 3, 2, 45.00),   -- Pedido 2: 2x Calabresa Grande
+    (3,  2, 3, 3, 55.00),   -- Pedido 3: 3x Portuguesa Grande
+    (4,  5, 2, 1, 38.00),   -- Pedido 4: 1x Marguerita Média
+    (5,  2, 3, 3, 55.00),   -- Pedido 5: 3x Portuguesa Grande
+    (6,  3, 3, 1, 47.00),   -- Pedido 6: 1x Quatro Queijos Grande
+    (7,  4, 3, 1, 60.00),   -- Pedido 7: 1x Frango Grande
+    (8,  1, 3, 2, 45.00),   -- Pedido 8: 2x Calabresa Grande
+    (9,  5, 3, 2, 42.00),   -- Pedido 9: 2x Marguerita Grande
+    (10, 4, 3, 1, 60.00),   -- Pedido 10: 1x Frango Grande
+    (11, 2, 3, 3, 55.00),   -- Pedido 11: 3x Portuguesa Grande
+    (12, 3, 3, 1, 47.00),   -- Pedido 12: 1x Quatro Queijos Grande
+    (13, 5, 3, 2, 42.00),   -- Pedido 13: 2x Marguerita Grande
+    (14, 4, 3, 1, 60.00),   -- Pedido 14: 1x Frango Grande
+    (15, 4, 3, 1, 60.00),   -- Pedido 15: 1x Frango Grande
+    (16, 5, 3, 2, 42.00),   -- Pedido 16: 2x Marguerita Grande
+    (17, 2, 3, 3, 55.00),   -- Pedido 17: 3x Portuguesa Grande
+    (18, 4, 3, 1, 60.00),   -- Pedido 18: 1x Frango Grande
+    (19, 2, 3, 3, 55.00);   -- Pedido 19: 3x Portuguesa Grande
+GO
+
+
+-- ============================================================
+-- 4. DML – UPDATE (atualização de dados)
+-- ============================================================
+
+-- 4.1 Atualizar telefone de um cliente
+UPDATE Clientes
+SET    telefone = '99000-5555'
+WHERE  id_cliente = 1;   -- Ana Dantas
+GO
+
+-- 4.2 Alterar preço de uma pizza
+UPDATE Pizzas
+SET    preco = 48.00
+WHERE  id_pizza = 1;   -- Calabresa passa a custar R$ 48,00
+GO
+
+-- 4.3 Registrar e-mail de cliente que não tinha
+UPDATE Clientes
+SET    email = 'carlos.lima@email.com'
+WHERE  id_cliente = 2;
+GO
+
+
+-- ============================================================
+-- 5. DML – DELETE (exclusão de registros)
+-- ============================================================
+
+-- 5.1 Excluir um item de pedido específico
+DELETE FROM ItensPedido
+WHERE id_item = 4;   -- remove o item de id=4
+GO
+
+-- 5.2 Excluir cliente cadastrado por engano (sem pedidos)
+-- Primeiro inserimos um cliente de teste para poder deletar com segurança
+INSERT INTO Clientes (nome, email, telefone, rua, numero)
+VALUES ('Cliente Teste', NULL, NULL, NULL, NULL);
+GO
+
+DELETE FROM Clientes
+WHERE nome = 'Cliente Teste';
+GO
+
+
+-- ============================================================
+-- 6. SELECT – CONSULTAS OBRIGATÓRIAS
+-- ============================================================
+
+-- 6.1 IS NULL – Clientes sem telefone OU sem e-mail
+SELECT id_cliente, nome, email, telefone
+FROM   Clientes
+WHERE  telefone IS NULL
+   OR  email    IS NULL;
+GO
+
+-- 6.2 IS NOT NULL – Clientes com e-mail cadastrado
+SELECT id_cliente, nome, email
+FROM   Clientes
+WHERE  email IS NOT NULL;
+GO
+
+-- 6.3 Pedidos com mais de uma pizza (mais de um item ou quantidade > 1)
+SELECT   p.id_pedido,
+         c.nome       AS cliente,
+         SUM(ip.quantidade) AS total_pizzas
+FROM     Pedidos       p
+JOIN     Clientes      c  ON c.id_cliente = p.id_cliente
+JOIN     ItensPedido   ip ON ip.id_pedido = p.id_pedido
+GROUP BY p.id_pedido, c.nome
+HAVING   SUM(ip.quantidade) > 1
+ORDER BY p.id_pedido;
+GO
+
+-- 6.4 LIKE – Clientes cujo nome começa com 'A' ou 'M'
+SELECT id_cliente, nome, telefone
+FROM   Clientes
+WHERE  nome LIKE 'A%'
+   OR  nome LIKE 'M%'
+ORDER BY nome;
+GO
+
+-- 6.5 BETWEEN – Pedidos realizados entre duas datas
+SELECT p.id_pedido, c.nome AS cliente, p.data_pedido
+FROM   Pedidos  p
+JOIN   Clientes c ON c.id_cliente = p.id_cliente
+WHERE  p.data_pedido BETWEEN '2025-11-12' AND '2025-11-15'
+ORDER BY p.data_pedido;
+GO
+
+-- 6.6 BETWEEN – Pizzas com preço entre R$ 40,00 e R$ 50,00
+SELECT id_pizza, nome_pizza, preco
+FROM   Pizzas
+WHERE  preco BETWEEN 40.00 AND 50.00
+ORDER BY preco;
+GO
+
+-- 6.7 ORDER BY – Pedidos ordenados por data (mais recentes primeiro)
+SELECT p.id_pedido, c.nome AS cliente, p.data_pedido,
+       fp.nome_pagamento
+FROM   Pedidos         p
+JOIN   Clientes        c  ON c.id_cliente         = p.id_cliente
+JOIN   FormasPagamento fp ON fp.id_forma_pagamento = p.id_forma_pagamento
+ORDER BY p.data_pedido DESC;
+GO
+
+-- 6.8 ORDER BY – Clientes em ordem alfabética
+SELECT id_cliente, nome, telefone
+FROM   Clientes
+ORDER BY nome ASC;
+GO
+
+-- 6.9 GROUP BY + COUNT – Quantidade de pizzas vendidas por tipo
+SELECT   pz.nome_pizza,
+         SUM(ip.quantidade) AS qtd_vendida
+FROM     ItensPedido ip
+JOIN     Pizzas      pz ON pz.id_pizza = ip.id_pizza
+GROUP BY pz.nome_pizza
+ORDER BY qtd_vendida DESC;
+GO
+
+-- 6.10 GROUP BY + SUM – Valor total vendido por forma de pagamento
+SELECT   fp.nome_pagamento,
+         SUM(ip.quantidade * ip.preco_unit) AS total_faturado
+FROM     Pedidos         p
+JOIN     FormasPagamento fp ON fp.id_forma_pagamento = p.id_forma_pagamento
+JOIN     ItensPedido     ip ON ip.id_pedido          = p.id_pedido
+GROUP BY fp.nome_pagamento
+ORDER BY total_faturado DESC;
+GO
+
+-- 6.11 GROUP BY + AVG – Preço médio das pizzas
+SELECT AVG(preco) AS preco_medio_pizzas
+FROM   Pizzas;
+GO
+
+-- 6.12 GROUP BY + COUNT – Total de pedidos por cliente
+SELECT   c.nome AS cliente,
+         COUNT(DISTINCT p.id_pedido) AS total_pedidos
+FROM     Clientes c
+JOIN     Pedidos  p ON p.id_cliente = c.id_cliente
+GROUP BY c.nome
+ORDER BY total_pedidos DESC;
+GO
+
+-- 6.13 AND + WHERE – Pedidos do atendente João feitos com Pix
+SELECT p.id_pedido, c.nome AS cliente, p.data_pedido
+FROM   Pedidos         p
+JOIN   Clientes        c  ON c.id_cliente         = p.id_cliente
+JOIN   Atendentes      a  ON a.id_atendente        = p.id_atendente
+JOIN   FormasPagamento fp ON fp.id_forma_pagamento = p.id_forma_pagamento
+WHERE  a.nome            = 'João'
+  AND  fp.nome_pagamento = 'Pix'
+ORDER BY p.data_pedido;
+GO
+
+-- 6.14 OR + WHERE – Pedidos pagos com Cartão ou Pix
+SELECT p.id_pedido, c.nome AS cliente,
+       fp.nome_pagamento, p.data_pedido
+FROM   Pedidos         p
+JOIN   Clientes        c  ON c.id_cliente         = p.id_cliente
+JOIN   FormasPagamento fp ON fp.id_forma_pagamento = p.id_forma_pagamento
+WHERE  fp.nome_pagamento = 'Cartão'
+   OR  fp.nome_pagamento = 'Pix'
+ORDER BY p.data_pedido;
+GO
+
+
+-- ============================================================
+-- 7. DDL – ALTER TABLE (alterações estruturais)
+-- ============================================================
+
+-- 7.1 ADD – Adicionar coluna de CPF na tabela Clientes
+ALTER TABLE Clientes
+    ADD cpf VARCHAR(14) NULL;
+GO
+
+-- 7.2 ALTER COLUMN – Ampliar tamanho do campo nome em Pizzas
+ALTER TABLE Pizzas
+    ALTER COLUMN nome_pizza VARCHAR(150) NOT NULL;
+GO
+
+-- 7.3 DROP COLUMN – Remover a coluna CPF que acabamos de adicionar
+ALTER TABLE Clientes
+    DROP COLUMN cpf;
+GO
+
+
+-- ============================================================
+-- 8. DROP – EXCLUSÃO DE ESTRUTURAS (demonstração)
+-- ============================================================
+
+-- 8.1 DROP TABLE – Excluir uma tabela (ordem importa por FKs)
+--     Criamos uma tabela auxiliar apenas para demonstrar o DROP
+CREATE TABLE _Teste_AuxiliarParaDrop (
+    id   INT IDENTITY(1,1) PRIMARY KEY,
+    info VARCHAR(50)
+);
+GO
+
+DROP TABLE _Teste_AuxiliarParaDrop;
+GO
+
+-- 8.2 DROP DATABASE – Excluir o banco de dados
+--     ATENÇÃO: Execute somente se desejar apagar o banco inteiro!
+--     Troque para outro banco antes de executar.
+--
+--     USE master;
+--     GO
+--     DROP DATABASE PizzariaBellaMassa;
+--     GO
+
+-- ============================================================
+-- FIM DO SCRIPT
+-- ============================================================
